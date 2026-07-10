@@ -1,0 +1,160 @@
+CODIGO BASE DE DATOS ROVER NILTON CHUNGARA ONOFRE (SISTEMA WEB GESTION DE ASISTENCIA Y COMPORTAMIENTO)
+
+
+
+CREATE TABLE `usuarios` (
+  `usuario_id` int PRIMARY KEY AUTO_INCREMENT,
+  `nombre_usuario` varchar(50) UNIQUE,
+  `contrasena_hash` varchar(255),
+  `email` varchar(100) UNIQUE,
+  `rol` enum(admin,docente,director,secretaria) DEFAULT 'docente',
+  `primer_ingreso` tinyint(1) DEFAULT 1 COMMENT '1 = debe cambiar contraseña',
+  `activo` tinyint(1) DEFAULT 1,
+  `ultimo_acceso` datetime,
+  `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP),
+  `updated_at` timestamp
+);
+
+CREATE TABLE `estudiantes` (
+  `estudiante_id` int PRIMARY KEY AUTO_INCREMENT,
+  `usuario_id` int UNIQUE COMMENT 'Relación 1:1 con usuario (opcional)',
+  `cedula_identidad` varchar(20) UNIQUE,
+  `nombres` varchar(100),
+  `apellidos` varchar(100),
+  `fecha_nacimiento` date,
+  `direccion` varchar(255),
+  `telefono` varchar(20),
+  `celular` varchar(20),
+  `email` varchar(100),
+  `nombre_representante` varchar(200),
+  `telefono_representante` varchar(20),
+  `estado` enum(Activo,Inactivo,Retirado,Egresado) DEFAULT 'Activo',
+  `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP),
+  `updated_at` timestamp
+);
+
+CREATE TABLE `docentes` (
+  `docente_id` int PRIMARY KEY AUTO_INCREMENT,
+  `usuario_id` int UNIQUE COMMENT 'Relación 1:1 con usuario',
+  `cedula_identidad` varchar(20) UNIQUE,
+  `nombres` varchar(100),
+  `apellidos` varchar(100),
+  `titulo_profesional` varchar(255),
+  `telefono` varchar(20),
+  `email` varchar(100),
+  `fecha_ingreso` date,
+  `estado` enum(Activo,Inactivo) DEFAULT 'Activo',
+  `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP),
+  `updated_at` timestamp
+);
+
+CREATE TABLE `cursos` (
+  `curso_id` int PRIMARY KEY AUTO_INCREMENT,
+  `nivel` enum(Primario,Secundario),
+  `grado` varchar(20) COMMENT 'Ej: 1ro, 2do, 6to',
+  `nombre_curso` varchar(50) COMMENT 'Ej: 1ro de Secundaria',
+  `paralelo` enum(A,B,C),
+  `anio_gestion` year,
+  `estado` enum(Activo,Inactivo,Finalizado) DEFAULT 'Activo',
+  `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP),
+  `updated_at` timestamp
+);
+
+CREATE TABLE `materias` (
+  `materia_id` int PRIMARY KEY AUTO_INCREMENT,
+  `nombre_materia` varchar(100),
+  `sigla` varchar(10),
+  `descripcion` text,
+  `estado` enum(Activa,Inactiva) DEFAULT 'Activa',
+  `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP),
+  `updated_at` timestamp
+);
+
+CREATE TABLE `horarios` (
+  `horario_id` int PRIMARY KEY AUTO_INCREMENT,
+  `curso_id` int,
+  `materia_id` int,
+  `docente_id` int,
+  `dia_semana` enum(Lunes,Martes,Miércoles,Jueves,Viernes,Sábado),
+  `hora_inicio` time,
+  `hora_fin` time,
+  `aula` varchar(20),
+  `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP),
+  `updated_at` timestamp
+);
+
+CREATE TABLE `asistencias` (
+  `asistencia_id` int PRIMARY KEY AUTO_INCREMENT,
+  `estudiante_id` int,
+  `horario_id` int,
+  `fecha` date,
+  `estado_asistencia` enum(Presente,Ausente,Tarde,Justificado),
+  `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP),
+  `updated_at` timestamp
+);
+
+CREATE TABLE `comportamientos` (
+  `comportamiento_id` int PRIMARY KEY AUTO_INCREMENT,
+  `estudiante_id` int,
+  `docente_id` int,
+  `horario_id` int COMMENT 'Opcional',
+  `fecha` date,
+  `tipo` enum(Positivo,Negativo),
+  `categoria` enum(Académica,Disciplinaria,Participación,Convivencia,Otro),
+  `descripcion` text,
+  `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP),
+  `updated_at` timestamp
+);
+
+CREATE TABLE `asignacion_estudiantes_curso` (
+  `asignacion_id` int PRIMARY KEY AUTO_INCREMENT,
+  `estudiante_id` int,
+  `curso_id` int,
+  `fecha_asignacion` date,
+  `fecha_retiro` date COMMENT 'NULL si está activo',
+  `motivo_retiro` text COMMENT 'NULL si está activo',
+  `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP),
+  `updated_at` timestamp
+);
+
+CREATE UNIQUE INDEX `idx_curso_unico` ON `cursos` (`grado`, `paralelo`, `anio_gestion`);
+
+CREATE UNIQUE INDEX `idx_horario_unico` ON `horarios` (`curso_id`, `materia_id`, `docente_id`, `dia_semana`, `hora_inicio`);
+
+CREATE INDEX `horarios_index_2` ON `horarios` (`docente_id`);
+
+CREATE INDEX `idx_asistencia_estudiante_fecha` ON `asistencias` (`estudiante_id`, `fecha`);
+
+CREATE INDEX `idx_asistencia_horario_fecha` ON `asistencias` (`horario_id`, `fecha`);
+
+CREATE INDEX `idx_comport_estudiante_fecha` ON `comportamientos` (`estudiante_id`, `fecha`);
+
+CREATE INDEX `comportamientos_index_6` ON `comportamientos` (`fecha`);
+
+CREATE INDEX `idx_asignacion_estudiante_curso` ON `asignacion_estudiantes_curso` (`estudiante_id`, `curso_id`);
+
+CREATE INDEX `idx_asignacion_fecha` ON `asignacion_estudiantes_curso` (`estudiante_id`, `fecha_asignacion`);
+
+ALTER TABLE `estudiantes` ADD FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`usuario_id`);
+
+ALTER TABLE `docentes` ADD FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`usuario_id`);
+
+ALTER TABLE `horarios` ADD FOREIGN KEY (`curso_id`) REFERENCES `cursos` (`curso_id`);
+
+ALTER TABLE `horarios` ADD FOREIGN KEY (`materia_id`) REFERENCES `materias` (`materia_id`);
+
+ALTER TABLE `horarios` ADD FOREIGN KEY (`docente_id`) REFERENCES `docentes` (`docente_id`);
+
+ALTER TABLE `asistencias` ADD FOREIGN KEY (`estudiante_id`) REFERENCES `estudiantes` (`estudiante_id`);
+
+ALTER TABLE `asistencias` ADD FOREIGN KEY (`horario_id`) REFERENCES `horarios` (`horario_id`);
+
+ALTER TABLE `comportamientos` ADD FOREIGN KEY (`estudiante_id`) REFERENCES `estudiantes` (`estudiante_id`);
+
+ALTER TABLE `comportamientos` ADD FOREIGN KEY (`docente_id`) REFERENCES `docentes` (`docente_id`);
+
+ALTER TABLE `comportamientos` ADD FOREIGN KEY (`horario_id`) REFERENCES `horarios` (`horario_id`);
+
+ALTER TABLE `asignacion_estudiantes_curso` ADD FOREIGN KEY (`estudiante_id`) REFERENCES `estudiantes` (`estudiante_id`);
+
+ALTER TABLE `asignacion_estudiantes_curso` ADD FOREIGN KEY (`curso_id`) REFERENCES `cursos` (`curso_id`);
